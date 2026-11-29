@@ -2379,10 +2379,10 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
     }
 
     const steps = [
-      { pct: 28, text: 'Inspecionando integridade do Kernel e Knox Keystore...', time: 350 },
-      { pct: 58, text: 'Compilando pipeline gráfico WebGL (37 Shaders OGL)...', time: 750 },
-      { pct: 88, text: 'Montando barramento Zero-Trust e telemetria mock...', time: 1150 },
-      { pct: 100, text: 'Sincronização concluída. Iniciando ecossistema...', time: 1550 }
+      { pct: 30, text: 'Inicializando subsistemas de segurança...', time: 350 },
+      { pct: 65, text: 'Compilando pipeline gráfico WebGL...', time: 700 },
+      { pct: 90, text: 'Montando telemetria e barramento...', time: 1050 },
+      { pct: 100, text: 'Sistema pronto.', time: 1400 }
     ];
 
     steps.forEach((st) => {
@@ -2394,10 +2394,10 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
       }, st.time);
     });
 
-    // Auto-enter smoothly after 2.3 seconds
+    // Auto-enter smoothly after 2.0 seconds
     setTimeout(() => {
       completeIntroAndEnter();
-    }, 2300);
+    }, 2000);
   }
 
   function replayIntro() {
@@ -2410,7 +2410,7 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
 
     if (bar) bar.style.width = '0%';
     if (percentText) percentText.textContent = '0%';
-    if (statusText) statusText.textContent = 'Reiniciando subsistemas Zero-Trust...';
+    if (statusText) statusText.textContent = 'Inicializando subsistemas de segurança...';
 
     overlay.style.display = 'flex';
     overlay.classList.remove('fade-out');
