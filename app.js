@@ -454,7 +454,17 @@
       try {
         window.__MODAL_OPEN_PAUSE__ = false;
         window.__PAUSE_WEBGL_SHADERS__ = false;
-        window.renderWebGLBackground(shaderKey);
+        if (shaderKey === 'galaxybits') {
+          let idx = Math.floor(Math.random() * ALL_SHADERS.length);
+          window.renderWebGLBackground(ALL_SHADERS[idx]);
+          state.slideTimer = setInterval(() => {
+            if (state.bgValue !== 'galaxybits') return;
+            idx = (idx + 1) % ALL_SHADERS.length;
+            window.renderWebGLBackground(ALL_SHADERS[idx]);
+          }, 18000);
+        } else {
+          window.renderWebGLBackground(shaderKey);
+        }
       } catch (err) {
         console.warn('WebGL render fallback:', err);
       }

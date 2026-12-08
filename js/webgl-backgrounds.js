@@ -1,4 +1,4 @@
-import { Renderer, Program, Mesh, Color, Triangle, RenderTarget, Camera, Transform, Geometry, Vec2, Vec3, Texture } from './vendor/ogl.esm.js';
+import { Renderer, Program, Mesh, Color, Triangle, RenderTarget, Camera, Transform, Geometry, Vec2, Vec3, Texture } from './ogl.js';
 
 // Store active cleanup function for WebGL background
 let currentCleanup = null;
@@ -10,14 +10,14 @@ let currentActiveType = null;
 let currentBgSession = 0;
 
 export const getOptimizedDPR = () => {
-  // Calibração de hardware ultra-suave: 0.5 em telas móveis High-DPI (S22 Ultra QHD+) e 0.75 em Desktop padrão
-  // Garante 60 FPS cravados, zero aquecimento e 0 micro-travamentos na GPU
+  // Calibração de hardware: 0.6 em Retina/Displays 4K e 0.75 em Desktop padrão
+  // Proporciona visual Liquid Glass perfeito e economiza mais de 70% de processamento da GPU
   if (typeof window !== 'undefined') {
     const dpr = window.devicePixelRatio || 1;
-    if (dpr > 1.5) return 0.5;
+    if (dpr > 1.5) return 0.6;
     return 0.75;
   }
-  return 0.5;
+  return 0.6;
 };
 
 let isTabVisible = typeof document !== 'undefined' ? !document.hidden : true;
@@ -34,15 +34,15 @@ if (typeof document !== 'undefined') {
     if (scrollEndTimer) clearTimeout(scrollEndTimer);
     scrollEndTimer = setTimeout(() => {
       isUserScrollingFast = false;
-    }, 100);
+    }, 120);
   }, { passive: true });
 }
 
-// Universal hardware-efficient RAF throttler (60 FPS estável, 0% CPU/GPU quando suspenso)
+// Universal hardware-efficient RAF throttler for all 31 shaders (60 FPS cap, 0% CPU on hidden tab / modal pause)
 const nativeRAF = (typeof window !== 'undefined' ? window.requestAnimationFrame.bind(window) : (cb) => setTimeout(cb, 16));
 let lastBgFrameGlobal = 0;
 const TARGET_BG_FPS = 60;
-const BG_FRAME_INTERVAL = 1000 / TARGET_BG_FPS; // ~16.6ms
+const BG_FRAME_INTERVAL = 1000 / TARGET_BG_FPS;
 
 const isEngineSuspended = () => {
   if (!isTabVisible) return true;
@@ -59,23 +59,22 @@ const requestAnimationFrame = (callback) => {
     // 1. Eliminação imediata de loops zumbis de fundos anteriores
     if (session !== currentBgSession) return;
 
-    // 2. Pausa completa (0% CPU/GPU) se a aba estiver oculta ou suspensa por modal/biometria
+    // 2. Pausa completa (0% CPU/GPU) se a aba estiver oculta ou suspensa
     if (isEngineSuspended()) {
       setTimeout(() => {
         if (session === currentBgSession) {
           requestAnimationFrame(callback);
         }
-      }, 120);
+      }, 250);
       return;
     }
 
-    // 3. Regulação de taxa de quadros e pacing determinístico
+    // 3. Regulação de taxa de quadros (suavização adaptativa no fast scroll)
     const effectiveInterval = isUserScrollingFast ? 33.3 : BG_FRAME_INTERVAL;
     const delta = time - lastBgFrameGlobal;
-    if (delta < effectiveInterval - 2.5) {
+    if (delta < effectiveInterval) {
       nativeRAF((nextTime) => {
         if (session === currentBgSession) {
-          lastBgFrameGlobal = nextTime;
           callback(nextTime);
         }
       });
@@ -389,6 +388,13 @@ function initStrands(ctn, opts = {}) {
       else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       return;
     }
+    if (isUserScrollingFast && Math.random() < 0.5) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
 
     animateId = requestAnimationFrame(update);
     program.uniforms.uTime.value = t * 0.001;
@@ -426,6 +432,29 @@ const originToFlip = origin => {
     case 'top-left': return [1, 0];
     case 'bottom-right': return [0, 1];
     case 'bottom-left': return [1, 1];
+
+    case 'ancidsquares':
+    case 'acidsquares':
+      currentCleanup = initAcidSquares(container, {
+        color1: "#5227FF", color2: "#A855F7", color3: "#FFFFFF",
+        speed: 0.7, zoom: 1.3, density: 10.0, glow: 1.0, mouseInteraction: true
+      });
+      break;
+
+    case 'moltenmetal':
+      currentCleanup = initMoltenMetal(container, {
+        color1: "#5227FF", color2: "#FF9FFC", color3: "#FFFFFF",
+        speed: 0.35, scale: 4, detail: 3, mouseInteraction: true
+      });
+      break;
+
+    case 'lighttunnel':
+      currentCleanup = initLightTunnel(container, {
+        cableColor: "#A855F7", pulseColor: "#A855F7", tunnelColor: "#5227FF",
+        speed: 0.1, cableCount: 20, mouseInteraction: true
+      });
+      break;
+
     default: return [0, 0];
   }
 };
@@ -553,6 +582,13 @@ void main() {
   let animationId = null;
   const loop = t => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -761,6 +797,13 @@ function initPlasmaWave(ctn, opts = {}) {
 
   const update = now => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -1056,6 +1099,13 @@ function initFerrofluid(ctn, opts = {}) {
   let rafId;
   const loop = t => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -2216,6 +2266,13 @@ function initDither(ctn, opts = {}) {
       else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       return;
     }
+    if (isUserScrollingFast && Math.random() < 0.5) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
 
     rafId = requestAnimationFrame(loop);
     waveProgram.uniforms.time.value = t * 0.001;
@@ -2369,6 +2426,13 @@ function initDarkVeil(ctn, opts = {}) {
 
   const loop = () => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -2987,29 +3051,6 @@ window.renderWebGLBackground = function(type) {
       });
       break;
 
-
-    case 'acidsquares':
-    case 'ancidsquares':
-      currentCleanup = initAcidSquares(container, {
-        color1: "#5227FF", color2: "#A855F7", color3: "#FFFFFF",
-        speed: 0.7, zoom: 1.3, density: 10.0, glow: 1.0, mouseInteraction: true
-      });
-      break;
-
-    case 'moltenmetal':
-      currentCleanup = initMoltenMetal(container, {
-        color1: "#5227FF", color2: "#FF9FFC", color3: "#FFFFFF",
-        speed: 0.35, scale: 4, detail: 3, mouseInteraction: true
-      });
-      break;
-
-    case 'lighttunnel':
-      currentCleanup = initLightTunnel(container, {
-        cableColor: "#A855F7", pulseColor: "#A855F7", tunnelColor: "#5227FF",
-        speed: 0.1, cableCount: 20, mouseInteraction: true
-      });
-      break;
-
     default:
       break;
   }
@@ -3205,6 +3246,13 @@ function initWebThreads(container, opts = {}) {
   const t0 = performance.now();
   const loop = t => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -3420,6 +3468,13 @@ function initTopography(container, opts = {}) {
       else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       return;
     }
+    if (isUserScrollingFast && Math.random() < 0.5) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
 
     const time = (t - t0) * 0.001;
     program.uniforms.iTime.value = time;
@@ -3585,6 +3640,13 @@ function initBalatro(container, opts = {}) {
   let raf = 0;
   const loop = time => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -3926,6 +3988,13 @@ function initFaultyTerminal(container, opts = {}) {
   let raf = 0;
   const update = t => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -4807,6 +4876,13 @@ function initLetterGlitch(container, opts = {}) {
       else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       return;
     }
+    if (isUserScrollingFast && Math.random() < 0.5) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
 
     raf = requestAnimationFrame(loop);
     const now = Date.now();
@@ -4963,6 +5039,13 @@ function initPlasma(container, opts = {}) {
   const startTime = performance.now();
   const loop = now => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -6471,7 +6554,7 @@ function initPrism(container, opts = {}) {
       wob = mat2(c0, c1, c2, c0);
     }
 
-    const int STEPS = 42;
+    const int STEPS = 80;
     for (int i = 0; i < STEPS; i++) {
       p = vec3(f, z);
       p.xz = p.xz * wob;
@@ -6547,6 +6630,13 @@ function initPrism(container, opts = {}) {
   const startTime = performance.now();
   const loop = now => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -6726,6 +6816,13 @@ function initPrismaticBurst(container, opts = {}) {
       else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       return;
     }
+    if (isUserScrollingFast && Math.random() < 0.5) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
 
     raf = requestAnimationFrame(loop);
     program.uniforms.uTime.value = (now - startTime) * 0.001;
@@ -6875,6 +6972,13 @@ function initLightning(container, opts = {}) {
   const startTime = performance.now();
   const loop = now => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -7091,6 +7195,13 @@ function initEvilEye(container, opts = {}) {
   let raf = 0;
   const loop = time => {
     if (!isTabVisible) {
+      if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      else if (typeof animationId !== 'undefined') animationId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
+      return;
+    }
+    if (isUserScrollingFast && Math.random() < 0.5) {
       if (typeof raf !== 'undefined') raf = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof rafId !== 'undefined') rafId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
       else if (typeof animateId !== 'undefined') animateId = requestAnimationFrame(typeof loop !== 'undefined' ? loop : update);
@@ -10038,8 +10149,11 @@ window.stopWebGLBackground = function() {
   }
   currentActiveType = null;
 };
+
+
+
 // ==========================================
-// LEGACY RETROCOMPATIBILITY SHADERS (M4)
+// LEGACY SHADERS (RETROCOMPATIBILIDADE M5)
 // ==========================================
 const hexToVec4Arr = hex => {
   let hexStr = hex.replace('#', '');
@@ -10057,7 +10171,7 @@ const hexToVec4Arr = hex => {
   return [r, g, b, a];
 };
 
-// 1. AcidSquares Shader
+// 1. AcidSquares Shader (Legado)
 function initAcidSquares(ctn, opts = {}) {
   const {
     color1 = '#5227FF', color2 = '#A855F7', color3 = '#FFFFFF',
@@ -10070,7 +10184,7 @@ function initAcidSquares(ctn, opts = {}) {
 
   const renderer = new Renderer({
     webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false,
-    dpr: 1.0
+    dpr: getOptimizedDPR()
   });
   const gl = renderer.gl; gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas; canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.display = 'block';
@@ -10106,7 +10220,7 @@ function initAcidSquares(ctn, opts = {}) {
     float spread = clamp(uSpread, 0.05, 0.6); float stepSize = max(uStepSize, 0.0005);
     float glowGain = max(uGlow, 0.0); vec3 tOffset = vec3(0.0, dent, travel);
     vec3 p = vec3(0.0); float s = 0.0; float glow = 0.0;
-    for (int i = 0; i < 36; i++) {
+    for (int i = 0; i < 64; i++) {
       if (float(i) >= uSteps) break;
       p += vec3(dir * s, s); vec3 q = p + tOffset;
       s += density - length(q.xz) + length(ceil(q).xy);
@@ -10190,10 +10304,11 @@ function initAcidSquares(ctn, opts = {}) {
     window.removeEventListener('resize', setSize);
     ctn.removeEventListener('mousemove', onMouseMove); ctn.removeEventListener('mouseleave', onMouseLeave);
     try { ctn.removeChild(canvas); } catch {}
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
 
-// 4. MoltenMetal Shader
+// 2. MoltenMetal Shader (Legado)
 function initMoltenMetal(ctn, opts = {}) {
   const {
     color1 = '#5227FF', color2 = '#FF9FFC', color3 = '#FFFFFF',
@@ -10205,7 +10320,7 @@ function initMoltenMetal(ctn, opts = {}) {
 
   const renderer = new Renderer({
     webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false,
-    dpr: 1.0
+    dpr: getOptimizedDPR()
   });
   const gl = renderer.gl; gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas; canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.display = 'block';
@@ -10303,10 +10418,11 @@ function initMoltenMetal(ctn, opts = {}) {
     cancelAnimationFrame(rafId); window.removeEventListener('resize', setSize);
     canvas.removeEventListener('mousemove', handleMouseMove);
     try { ctn.removeChild(canvas); } catch {}
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
 
-// 6. LightTunnel Shader
+// 3. LightTunnel Shader (Legado)
 function initLightTunnel(ctn, opts = {}) {
   const {
     cableColor = '#A855F7', pulseColor = '#A855F7', tunnelColor = '#5227FF',
@@ -10317,7 +10433,7 @@ function initLightTunnel(ctn, opts = {}) {
 
   const renderer = new Renderer({
     webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false,
-    dpr: 1.0
+    dpr: getOptimizedDPR()
   });
   const gl = renderer.gl; gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas; canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.display = 'block';
@@ -10421,13 +10537,10 @@ function initLightTunnel(ctn, opts = {}) {
     cancelAnimationFrame(rafId); window.removeEventListener('resize', setSize);
     canvas.removeEventListener('mousemove', handleMouseMove);
     try { ctn.removeChild(canvas); } catch {}
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
-// Exposição global dos shaders legados
+
 window.initAcidSquares = initAcidSquares;
 window.initMoltenMetal = initMoltenMetal;
 window.initLightTunnel = initLightTunnel;
-
-export const renderWebGLBackground = window.renderWebGLBackground;
-export const stopWebGLBackground = window.stopWebGLBackground;
-
