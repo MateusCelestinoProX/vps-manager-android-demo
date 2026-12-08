@@ -2011,6 +2011,17 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
     });
 
     document.getElementById('btnOpenReportsModal')?.addEventListener('click', openReportsModal);
+    document.getElementById('btnOpenReportsModalDesktop')?.addEventListener('click', openReportsModal);
+    document.getElementById('heroBtnTerminal')?.addEventListener('click', () => {
+      document.getElementById('btnOpenTerminal')?.click();
+    });
+    document.getElementById('heroBtnIps')?.addEventListener('click', () => switchView('ips'));
+    document.getElementById('heroBtnAgents')?.addEventListener('click', () => switchView('agents'));
+    document.querySelectorAll('.desktop-ops-item[data-jump-view]').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.jumpView));
+    });
+    document.getElementById('desktopOpsLogsBtn')?.addEventListener('click', () => switchView('logs'));
+    document.getElementById('desktopOpsShaderBtn')?.addEventListener('click', randomizeBackground);
     document.getElementById('closeReportsModalBtn')?.addEventListener('click', closeAllModals);
 
     // IPs Page Controls
