@@ -5,12 +5,12 @@
 
 :root {
   --bg-deep: #06080f;
-  --glass-bg: rgba(16, 20, 32, 0.38);
-  --glass-bg-elevated: rgba(20, 26, 42, 0.56);
-  --glass-bg-hover: rgba(30, 38, 60, 0.62);
-  --glass-card-bg: rgba(14, 18, 30, 0.48);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-border-strong: rgba(56, 189, 248, 0.36);
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.07);
+  --glass-bg-hover: rgba(255, 255, 255, 0.11);
+  --glass-card-bg: rgba(255, 255, 255, 0.045);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --glass-border-strong: rgba(56, 189, 248, 0.42);
 
   --accent-cyan: #38bdf8;
   --accent-emerald: #10b981;
@@ -114,9 +114,7 @@ html, body {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at top right, rgba(56, 189, 248, 0.08), transparent 55%),
-    linear-gradient(180deg, rgba(4, 7, 15, 0.32) 0%, rgba(4, 7, 15, 0.52) 100%);
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.0) 0%, rgba(0, 0, 0, 0.18) 100%);
 }
 
 /* ==========================================================================
@@ -342,10 +340,11 @@ html, body {
   height: 100%;
   border-radius: var(--radius-panel);
   background: var(--glass-bg);
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2514,15 +2513,17 @@ body {
 }
 
 @media (min-width: 1024px) {
-  /* Binaural Pro Ultra-Clear Glass Color & Light Overlay (Desktop Only) */
+  /* Magick AI / Binaural Pro Pure Crystal Glass (Desktop Only) */
   :root {
-    --glass-bg: rgba(20, 6, 10, 0.20);
-    --glass-card-bg: rgba(20, 6, 10, 0.16);
-    --glass-border: rgba(255, 255, 255, 0.13);
+    --glass-bg: rgba(255, 255, 255, 0.04);
+    --glass-bg-elevated: rgba(255, 255, 255, 0.07);
+    --glass-bg-hover: rgba(255, 255, 255, 0.11);
+    --glass-card-bg: rgba(255, 255, 255, 0.045);
+    --glass-border: rgba(255, 255, 255, 0.18);
   }
 
   #bg-overlay {
-    background: radial-gradient(circle, rgba(0, 0, 0, 0.0) 0%, rgba(5, 2, 4, 0.22) 100%);
+    background: radial-gradient(circle, rgba(0, 0, 0, 0.0) 0%, rgba(0, 0, 0, 0.14) 100%);
   }
 
   .desktop-only {
@@ -2534,7 +2535,7 @@ body {
     gap: 1rem;
   }
 
-  /* Expanded NOC Left Sidebar — Binaural Pro Clear Glass */
+  /* Expanded NOC Left Sidebar — Pure Crystal Glass */
   .floating-dock {
     width: 248px;
     padding: 1.1rem 0.9rem;
@@ -2542,11 +2543,12 @@ body {
     align-items: stretch;
     justify-content: space-between;
     gap: 1rem;
-    background: rgba(20, 6, 10, 0.22);
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 1px solid rgba(255, 255, 255, 0.30);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
   }
 
   .dock-brand-wrap {
@@ -2660,21 +2662,22 @@ body {
     font-family: var(--font-mono);
   }
 
-  /* Main Panel & Header — Binaural Pro Ultra-Clear Glass */
+  /* Main Panel & Header — Pure Crystal Glass */
   .vision-glass-panel {
     border-radius: 22px;
-    background: rgba(20, 6, 10, 0.18);
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 1px solid rgba(255, 255, 255, 0.30);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
   }
 
   .vision-header {
     padding: 0.9rem 1.75rem;
-    background: rgba(20, 6, 10, 0.14);
-    backdrop-filter: blur(12px) saturate(160%);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
   }
 
   .vision-content {
