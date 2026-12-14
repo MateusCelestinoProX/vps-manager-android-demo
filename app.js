@@ -805,9 +805,11 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
     const bridge = getPlugin('VpsBridge');
     if (bridge && typeof bridge.fetchDiscordMessages === 'function') {
       const res = await bridge.fetchDiscordMessages({ channelId, limit });
-      if (res && res.ok && Array.isArray(res.messages)) {
-        state.discordByChannel[channelId] = normalizeChannelArray(res.messages);
-        return state.discordByChannel[channelId];
+      if (res && res.ok) {
+        if (Array.isArray(res.messages)) {
+          state.discordByChannel[channelId] = normalizeChannelArray(res.messages);
+        }
+        return state.discordByChannel[channelId] || [];
       }
       throw new Error((res && res.error) || 'Falha Discord API');
     }
@@ -1019,7 +1021,7 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
     const badgeEl = document.getElementById('logsTotalCountBadge');
     if (!listEl) return;
 
-    if (!state.fullLogs.length || force) {
+    if (!state.fullLogsHydrated || force) {
       if (badgeEl) badgeEl.textContent = 'Carregando logs da VPS...';
       try {
         const queryParams = new URLSearchParams();
@@ -1039,6 +1041,7 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
         if (res && Array.isArray(res.logs) && res.logs.length) {
           state.fullLogs = res.logs;
           state.reportsList = Array.isArray(res.reports_list) ? res.reports_list : [];
+          state.fullLogsHydrated = true;
         } else {
           // Construct 200+ logs from cached threats & denuncias for Web Demo
           const syntheticLogs = [];
