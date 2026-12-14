@@ -224,7 +224,7 @@
     n8nChatHistory: {},
     currentModalAgentId: null,
     bgType: localStorage.getItem('vps_bg_type') || 'shader',
-    bgValue: localStorage.getItem('vps_bg_value') || 'strands',
+    bgValue: localStorage.getItem('vps_bg_value') || 'galaxybits',
     bioOnLaunch: localStorage.getItem('vps_bio_launch') === 'true',
     customSentinelUrl: localStorage.getItem('vps_sentinel_url') || '',
     customOsintUrl: localStorage.getItem('vps_osint_url') || '',
@@ -461,7 +461,7 @@
             if (state.bgValue !== 'galaxybits') return;
             idx = (idx + 1) % ALL_SHADERS.length;
             window.renderWebGLBackground(ALL_SHADERS[idx]);
-          }, 18000);
+          }, 3000);
         } else {
           window.renderWebGLBackground(shaderKey);
         }
@@ -478,7 +478,7 @@
 
   function applyBackground(type, value, save = true) {
     state.bgType = type || 'shader';
-    state.bgValue = value || 'strands';
+    state.bgValue = value || 'galaxybits';
     if (save) {
       localStorage.setItem('vps_bg_type', state.bgType);
       localStorage.setItem('vps_bg_value', state.bgValue);
