@@ -456,12 +456,17 @@
         window.__PAUSE_WEBGL_SHADERS__ = false;
         if (shaderKey === 'galaxybits') {
           let idx = Math.floor(Math.random() * ALL_SHADERS.length);
-          window.renderWebGLBackground(ALL_SHADERS[idx]);
-          state.slideTimer = setInterval(() => {
+          const safeCycle = () => {
             if (state.bgValue !== 'galaxybits') return;
+            try {
+              window.renderWebGLBackground(ALL_SHADERS[idx]);
+            } catch (err) {
+              console.warn('WebGL shader render skipped:', err);
+            }
             idx = (idx + 1) % ALL_SHADERS.length;
-            window.renderWebGLBackground(ALL_SHADERS[idx]);
-          }, 3000);
+          };
+          state.slideTimer = setInterval(safeCycle, 3000);
+          safeCycle();
         } else {
           window.renderWebGLBackground(shaderKey);
         }
