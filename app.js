@@ -991,6 +991,24 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
       });
 
       renderFullLogsList();
+
+      // Refresh live firewall & overview counters when new ban event arrives
+      if (window.WebMockBridge) {
+        const [ov, fw, osSum] = await Promise.all([
+          callVpsEndpoint('sentinel', '/api/vps/overview', 'GET').catch(() => null),
+          callVpsEndpoint('sentinel', '/api/vps/firewall/status', 'GET').catch(() => null),
+          callVpsEndpoint('osint', '/api/osint/summary', 'GET').catch(() => null)
+        ]);
+        if (ov) state.vpsSnapshot.overview = ov;
+        if (fw) state.vpsSnapshot.firewall = fw;
+        if (osSum) state.vpsSnapshot.osint_summary = osSum;
+        renderTelemetryAndHero();
+        renderBackgroundProcesses();
+        renderLiveBansFeed();
+        if (state.activeView === 'ips') {
+          loadIpsAndOccurrences(true);
+        }
+      }
     } catch (err) {
       console.warn('Realtime poll notice:', err.message);
     }
@@ -1700,10 +1718,64 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
     });
   }
 
+  function renderBackgroundProcesses() {
+    const listEl = document.getElementById('processesList');
+    const counterEl = document.getElementById('processesCounter');
+    if (!listEl) return;
+
+    const ov = state.vpsSnapshot.overview || {};
+    const procs = Array.isArray(ov.top_cpu_processes) ? ov.top_cpu_processes : [];
+    const q = state.searchQuery.trim().toLowerCase();
+    const filtered = procs.filter((p) => !q || `${p.command} ${p.user} ${p.pid}`.toLowerCase().includes(q));
+
+    if (counterEl) counterEl.textContent = `${filtered.length} em execução`;
+
+    listEl.innerHTML = filtered.slice(0, 8).map((p) => `
+      <div class="process-row">
+        <span class="process-pid">PID ${escHtml(String(p.pid || '--'))}</span>
+        <div class="process-cmd">
+          <strong>${escHtml(p.command || 'worker')}</strong>
+          <span>user: ${escHtml(p.user || 'root')}</span>
+        </div>
+        <span class="process-metric">CPU ${Number(p.cpu_percent || 0).toFixed(1)}%</span>
+        <span class="process-metric mem">RAM ${Number(p.memory_percent || 0).toFixed(1)}%</span>
+        <span class="process-state">● ${escHtml(String(p.state || 'running').split(' ')[0])}</span>
+      </div>
+    `).join('') || `<div class="glass-subpanel">Nenhum processo em segundo plano detectado.</div>`;
+  }
+
+  function renderLiveBansFeed() {
+    const listEl = document.getElementById('liveBansList');
+    const counterEl = document.getElementById('liveBansCounter');
+    if (!listEl) return;
+
+    const fw = state.vpsSnapshot.firewall || {};
+    const bans = Array.isArray(fw.recent_bans) ? fw.recent_bans : [];
+    const totalBans = fw.permanent_ban_count ?? 5618;
+    if (counterEl) counterEl.textContent = `${Number(totalBans).toLocaleString('pt-BR')} IPs`;
+
+    if (!bans.length) {
+      listEl.innerHTML = `<div class="glass-subpanel">Aguardando eventos de bloqueio no kernel...</div>`;
+      return;
+    }
+
+    listEl.innerHTML = bans.slice(0, 6).map((b) => `
+      <div class="live-ban-row">
+        <div class="live-ban-top">
+          <span class="live-ban-ip">${escHtml(b.ip)}</span>
+          <span class="live-ban-badge">DROP ${escHtml(b.country || 'EXT')} • :${escHtml(String(b.port || 22))}</span>
+        </div>
+        <div class="live-ban-meta">${escHtml(b.reason || 'Sonda hostil')} • ${escHtml(formatTimestamp(b.timestamp))}</div>
+      </div>
+    `).join('');
+  }
+
   function renderAll() {
     renderTelemetryAndHero();
     renderSecurityAgents();
     renderContainers();
+    renderBackgroundProcesses();
+    renderLiveBansFeed();
     renderNetworkAndOsint();
     renderUnifiedTerminalStream();
     applyVisibilityFilter();
@@ -2488,6 +2560,20 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
     // Periodic real-time security events polling (every 6 seconds)
     pollRealtimeSecurityEvents();
     setInterval(pollRealtimeSecurityEvents, 6000);
+
+    // Live demo telemetry tick (CPU, RAM, background processes every 3.5s)
+    if (window.WebMockBridge) {
+      setInterval(async () => {
+        try {
+          const ov = await callVpsEndpoint('sentinel', '/api/vps/overview', 'GET');
+          if (ov) {
+            state.vpsSnapshot.overview = ov;
+            renderTelemetryAndHero();
+            renderBackgroundProcesses();
+          }
+        } catch {}
+      }, 3500);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', initApp);

@@ -2807,6 +2807,30 @@ body {
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.15);
   }
 
+  #processesSection {
+    grid-column: 1 / span 8;
+    grid-row: 5;
+    padding: 1.15rem 1.25rem;
+    border-radius: 20px;
+    background: rgba(20, 6, 10, 0.16);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  }
+
+  #liveBansFeedSection {
+    grid-column: 9 / span 4;
+    grid-row: 5;
+    padding: 1.15rem 1.25rem;
+    border-radius: 20px;
+    background: rgba(20, 6, 10, 0.18);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  }
+
   .containers-grid {
     grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
     gap: 0.85rem;
@@ -3251,4 +3275,121 @@ body {
   font-size: 0.78rem;
   color: var(--text-secondary);
   line-height: 1.5;
+}
+
+/* ============================================================================
+   BACKGROUND PROCESSES & LIVE BANS FEED (MONITORING DEMO)
+   ============================================================================ */
+.processes-list,
+.live-bans-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.process-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 72px 72px 84px;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.process-pid {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.process-cmd {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.process-cmd strong {
+  color: var(--text-primary);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.process-cmd span {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.process-metric {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #38bdf8;
+}
+
+.process-metric.mem {
+  color: #a78bfa;
+}
+
+.process-state {
+  text-align: right;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #10b981;
+}
+
+.live-ban-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(244, 63, 94, 0.07);
+  border: 1px solid rgba(244, 63, 94, 0.22);
+}
+
+.live-ban-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.live-ban-ip {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fda4af;
+}
+
+.live-ban-badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.22);
+  color: #fecdd3;
+  letter-spacing: 0.03em;
+}
+
+.live-ban-meta {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .process-row {
+    grid-template-columns: 48px 1fr 56px 56px;
+  }
+  .process-state {
+    display: none;
+  }
 }
