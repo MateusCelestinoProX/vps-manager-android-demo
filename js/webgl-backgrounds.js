@@ -325,12 +325,15 @@ function initStrands(ctn, opts = {}) {
   const geometry = new Triangle(gl);
   if (geometry.attributes.uv) delete geometry.attributes.uv;
 
+  const initStrandsW = ctn.offsetWidth || window.innerWidth || 1;
+  const initStrandsH = ctn.offsetHeight || window.innerHeight || 1;
+
   const program = new Program(gl, {
     vertex: STRANDS_VERT,
     fragment: STRANDS_FRAG,
     uniforms: {
       uTime: { value: 0 },
-      uResolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
+      uResolution: { value: [initStrandsW, initStrandsH] },
       uColors: { value: buildStrandsPalette(colors) },
       uColorCount: { value: Math.min(colors.length, MAX_COLORS) },
       uStrandCount: { value: Math.min(count, MAX_STRANDS) },
@@ -350,14 +353,14 @@ function initStrands(ctn, opts = {}) {
   });
 
   const mesh = new Mesh(gl, { geometry, program });
-  const renderTarget = new RenderTarget(gl, { width: ctn.offsetWidth, height: ctn.offsetHeight });
+  const renderTarget = new RenderTarget(gl, { width: initStrandsW, height: initStrandsH });
 
   const glassProgram = new Program(gl, {
     vertex: STRANDS_VERT,
     fragment: STRANDS_GLASS_FRAG,
     uniforms: {
       uScene: { value: renderTarget.texture },
-      uResolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
+      uResolution: { value: [initStrandsW, initStrandsH] },
       uRadius: { value: 0.46 * glassSize },
       uRefraction: { value: refraction },
       uDispersion: { value: dispersion }
@@ -432,29 +435,6 @@ const originToFlip = origin => {
     case 'top-left': return [1, 0];
     case 'bottom-right': return [0, 1];
     case 'bottom-left': return [1, 1];
-
-    case 'ancidsquares':
-    case 'acidsquares':
-      currentCleanup = initAcidSquares(container, {
-        color1: "#5227FF", color2: "#A855F7", color3: "#FFFFFF",
-        speed: 0.7, zoom: 1.3, density: 10.0, glow: 1.0, mouseInteraction: true
-      });
-      break;
-
-    case 'moltenmetal':
-      currentCleanup = initMoltenMetal(container, {
-        color1: "#5227FF", color2: "#FF9FFC", color3: "#FFFFFF",
-        speed: 0.35, scale: 4, detail: 3, mouseInteraction: true
-      });
-      break;
-
-    case 'lighttunnel':
-      currentCleanup = initLightTunnel(container, {
-        cableColor: "#A855F7", pulseColor: "#A855F7", tunnelColor: "#5227FF",
-        speed: 0.1, cableCount: 20, mouseInteraction: true
-      });
-      break;
-
     default: return [0, 0];
   }
 };
@@ -2206,12 +2186,15 @@ function initDither(ctn, opts = {}) {
 
   const geometry = new Triangle(gl);
 
+  const initDitherW = ctn.offsetWidth || window.innerWidth || 1;
+  const initDitherH = ctn.offsetHeight || window.innerHeight || 1;
+
   const waveProgram = new Program(gl, {
     vertex: DITHER_WAVE_VERT,
     fragment: DITHER_WAVE_FRAG,
     uniforms: {
       time: { value: 0 },
-      resolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
+      resolution: { value: [initDitherW, initDitherH] },
       waveSpeed: { value: waveSpeed },
       waveFrequency: { value: waveFrequency },
       waveAmplitude: { value: waveAmplitude },
@@ -2223,14 +2206,14 @@ function initDither(ctn, opts = {}) {
   });
 
   const waveMesh = new Mesh(gl, { geometry, program: waveProgram });
-  const renderTarget = new RenderTarget(gl, { width: ctn.offsetWidth, height: ctn.offsetHeight });
+  const renderTarget = new RenderTarget(gl, { width: initDitherW, height: initDitherH });
 
   const ditherProgram = new Program(gl, {
     vertex: DITHER_WAVE_VERT,
     fragment: DITHER_SCREEN_FRAG,
     uniforms: {
       tDiffuse: { value: renderTarget.texture },
-      resolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
+      resolution: { value: [initDitherW, initDitherH] },
       colorNum: { value: colorNum },
       pixelSize: { value: pixelSize }
     }
@@ -3049,6 +3032,32 @@ window.renderWebGLBackground = function(type) {
         mouseInfluence: 2.0,
         lightMode: false
       });
+      break;
+
+    case 'acidsquares':
+    case 'ancidsquares':
+      currentCleanup = initAcidSquares(container, {
+        color1: "#5227FF", color2: "#A855F7", color3: "#FFFFFF",
+        speed: 0.7, zoom: 1.3, density: 10.0, glow: 1.0, mouseInteraction: true
+      });
+      break;
+
+    case 'moltenmetal':
+      currentCleanup = initMoltenMetal(container, {
+        color1: "#5227FF", color2: "#FF9FFC", color3: "#FFFFFF",
+        speed: 0.35, scale: 4, detail: 3, mouseInteraction: true
+      });
+      break;
+
+    case 'lighttunnel':
+      currentCleanup = initLightTunnel(container, {
+        cableColor: "#A855F7", pulseColor: "#A855F7", tunnelColor: "#5227FF",
+        speed: 0.1, cableCount: 20, mouseInteraction: true
+      });
+      break;
+
+    case 'galaxybits':
+      currentCleanup = initParticles(container);
       break;
 
     default:
@@ -9548,7 +9557,7 @@ void main(){
 
   const uniforms = {
     iResolution: {
-      value: new THREE_LIB.Vector3(container.clientWidth || 1, container.clientHeight || 1, renderer.getPixelRatio())
+      value: new THREE_LIB.Vector3(container.clientWidth || window.innerWidth || 1, container.clientHeight || window.innerHeight || 1, renderer.getPixelRatio())
     },
     iTime: { value: 0 },
     uSkew: { value: new THREE_LIB.Vector2(0, 0) },

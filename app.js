@@ -455,15 +455,33 @@
         window.__MODAL_OPEN_PAUSE__ = false;
         window.__PAUSE_WEBGL_SHADERS__ = false;
         if (shaderKey === 'galaxybits') {
-          let idx = Math.floor(Math.random() * ALL_SHADERS.length);
+          const shuffleQueue = (list, lastPlayed = null) => {
+            const arr = list.slice();
+            for (let i = arr.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            if (lastPlayed && arr.length > 1 && arr[0] === lastPlayed) {
+              const swapIdx = 1 + Math.floor(Math.random() * (arr.length - 1));
+              [arr[0], arr[swapIdx]] = [arr[swapIdx], arr[0]];
+            }
+            return arr;
+          };
+          let queue = shuffleQueue(ALL_SHADERS);
+          let idx = 0;
           const safeCycle = () => {
             if (state.bgValue !== 'galaxybits') return;
+            const currentShader = queue[idx];
+            idx++;
+            if (idx >= queue.length) {
+              queue = shuffleQueue(ALL_SHADERS, currentShader);
+              idx = 0;
+            }
             try {
-              window.renderWebGLBackground(ALL_SHADERS[idx]);
+              window.renderWebGLBackground(currentShader);
             } catch (err) {
               console.warn('WebGL shader render skipped:', err);
             }
-            idx = (idx + 1) % ALL_SHADERS.length;
           };
           state.slideTimer = setInterval(safeCycle, 3000);
           safeCycle();
