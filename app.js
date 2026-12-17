@@ -438,7 +438,7 @@
     };
 
     showSlide(list[0]);
-    state.slideTimer = setInterval(() => {
+    state.slideTimer = setInterval(() => { if (document.hidden) return;
       state.wallpaperIdx = (state.wallpaperIdx + 1) % list.length;
       showSlide(list[state.wallpaperIdx]);
     }, 12000);
@@ -483,7 +483,7 @@
               console.warn('WebGL shader render skipped:', err);
             }
           };
-          state.slideTimer = setInterval(safeCycle, 3000);
+          state.slideTimer = setInterval(() => { if (document.hidden) return; safeCycle(); }, 3000);
           safeCycle();
         } else {
           window.renderWebGLBackground(shaderKey);
@@ -2562,11 +2562,11 @@ Todo invasor com pontuação de ameaça acima de 80/100 é submetido a auditoria
 
     // Periodic real-time security events polling (every 6 seconds)
     pollRealtimeSecurityEvents();
-    setInterval(pollRealtimeSecurityEvents, 6000);
+    setInterval(() => { if (document.hidden) return; pollRealtimeSecurityEvents(); }, 6000);
 
     // Live demo telemetry tick (CPU, RAM, background processes every 3.5s)
     if (window.WebMockBridge) {
-      setInterval(async () => {
+      setInterval(async () => { if (document.hidden) return;
         try {
           const ov = await callVpsEndpoint('sentinel', '/api/vps/overview', 'GET');
           if (ov) {
